@@ -23,6 +23,7 @@ SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "env", "__pycache__", "dis
              ".terraform", ".cache", "coverage", ".dart_tool", "Pods", "DerivedData", "bin", "obj"}
 VENDOR_DIRS = {"vendor", "third_party", "third-party", "thirdparty", "external", "deps", "extern"}
 MAX_BYTES = 2 * 1024 * 1024
+GATE_MAX_BYTES = 32 * MAX_BYTES  # gate mode reads changed files up to this size; larger ones fail the gate
 BINARY_CRYPTO_EXT = {".der", ".cer", ".crt", ".p12", ".pfx", ".jks", ".keystore", ".bks", ".p7b", ".p7c", ".pkcs12"}
 
 LANG_BY_EXT = {
@@ -1012,23 +1013,25 @@ def added_lines(root, base):
                                                      capture_output=True).returncode == 0
     if not ok:
         raise SystemExit(f"GATE ERROR: base ref {base!r} not found in {root}. Fetch it first (fetch-depth: 0 / git fetch origin <branch>).")
-    d = subprocess.run(["git", "-C", root, "diff", "-U0", "--no-color", "--no-ext-diff", base], capture_output=True, text=True, timeout=300)
+    d = subprocess.run(["git", "-C", root, "-c", "core.quotePath=false", "diff", "-U0", "--no-color", "--no-ext-diff", base], capture_output=True, text=True, timeout=300)
     if d.returncode:
         raise SystemExit(f"GATE ERROR: git diff against {base!r} failed: {d.stderr.strip()[:200]}")
     out = d.stdout
     added, cur = {}, None
     for line in out.splitlines():
         if line.startswith("+++ "):
-            cur = line[6:] if line.startswith("+++ b/") else None
+            cur = line[6:].rstrip("\t") if line.startswith("+++ b/") else None
             if cur:
                 added.setdefault(cur, set())
         elif line.startswith("@@") and cur:
             m = re.search(r"\+(\d+)(?:,(\d+))?", line)
             start, cnt = int(m.group(1)), int(m.group(2) if m.group(2) is not None else 1)
             added[cur].update(range(start, start + cnt))
-    for f in git(root, "diff", "--name-only", "--diff-filter=AM", base).splitlines():
+    def names(*a):  # -z gives exact names; a path the hunk parser got wrong (git quotes odd names) falls back to "everything is new"
+        return [f for f in git(root, "-c", "core.quotePath=false", *a, "-z").split("\0") if f]
+    for f in names("diff", "--name-only", "--diff-filter=d", base):
         added.setdefault(f, None)  # changed but no text hunks (binary keystore/cert): everything is new
-    for f in git(root, "ls-files", "--others", "--exclude-standard").splitlines():
+    for f in names("ls-files", "--others", "--exclude-standard"):
         added[f] = None  # untracked file: everything is new
     return added
 
@@ -1114,7 +1117,8 @@ def scan(root, include_vendored=False, diff_base=None):
 
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = os.path.relpath(dirpath, root)
-        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and (include_vendored or d not in ("node_modules",))]
+        # gate mode walks everything: a changed file must not escape by living in build/ or node_modules/
+        dirnames[:] = [d for d in dirnames if d != ".git" and (diff is not None or (d not in SKIP_DIRS and (include_vendored or d != "node_modules")))]
         for fn in filenames:
             path = os.path.join(dirpath, fn)
             rel = os.path.normpath(os.path.join(rel_dir, fn)).replace(os.sep, "/")
@@ -1124,6 +1128,8 @@ def scan(root, include_vendored=False, diff_base=None):
                 lang = "config"
             if lang is None and re.search(r"(nginx|apache|httpd|haproxy|sshd?_config|ipsec|swanctl|wg\d*)", fn.lower()):
                 lang = "config"
+            if diff is not None and rel not in diff:
+                continue
             if os.path.islink(path):  # never read through a link: it can point outside the repo
                 skipped.append(dict(file=rel, reason="symlink"))
                 continue
@@ -1131,12 +1137,10 @@ def scan(root, include_vendored=False, diff_base=None):
                 size = os.path.getsize(path)
             except OSError:
                 continue
-            if size > MAX_BYTES:
+            if size > (MAX_BYTES if diff is None else GATE_MAX_BYTES):
                 skipped.append(dict(file=rel, reason="too large"))
                 continue
             context = path_context(rel)
-            if diff is not None and rel not in diff:
-                continue
             if ext in BINARY_CRYPTO_EXT:
                 data = open(path, "rb").read()
                 if ext in (".p12", ".pfx", ".jks", ".keystore", ".bks", ".pkcs12"):
@@ -1162,7 +1166,7 @@ def scan(root, include_vendored=False, diff_base=None):
                 raw = open(path, "rb").read()
             except OSError:
                 continue
-            if b"\x00" in raw[:4096]:
+            if b"\x00" in raw[:4096] and diff is None:  # gate mode scans it anyway: a NUL byte must not hide a changed file
                 continue
             text = raw.decode("utf-8", "replace")
             files_scanned += 1
@@ -1414,6 +1418,13 @@ def selfcheck():
             new = scan(d, diff_base="HEAD")["findings"]
             assert sorted(f["algorithm"] for f in new) == ["RSA-2048", "SHA-1"], new  # the 8th RSA line is not hidden by the cap
             assert any(f["id"] in full for f in new), "gate ids must match full-scan ids"
+            os.mkdir(os.path.join(d, "build"))
+            for odd in ("build/gen.py", "sp ace \u00e9.py", 'q"uote.py'):
+                w(odd, rsa)
+            w("nul.py", "# \0\n" + rsa)
+            run("add", "-A")
+            gate = {f["file"] for f in scan(d, diff_base="HEAD")["findings"]}
+            assert {"build/gen.py", "sp ace \u00e9.py", 'q"uote.py', "nul.py"} <= gate, gate  # skip dirs, odd names and NUL bytes don't hide changes
             try:
                 scan(d, diff_base="origin/missing")
                 raise AssertionError("missing base ref must fail the gate")
@@ -1442,7 +1453,10 @@ def main():
     print(f"scanned {s['files_scanned']} files, {s['findings']} findings, {s['assets']} assets {by} -> {args.out}")
     if args.diff_base:
         bad = [f for f in res["findings"] if f["category"] == "secret" or f["quantum_status"] in ("vulnerable", "broken")]
-        bad = [f for f in bad if f["context"] not in ("docs",)]
+        bad = [f for f in bad if f["category"] == "secret" or f["context"] != "docs"]  # a committed key fails the gate wherever it is
+        unscanned = [s["file"] for s in res["skipped"] if s["reason"] == "too large"]
+        for u in unscanned:
+            print(f"GATE: {u} is too large to scan; split it or review it by hand")
         waive = (json.load(open(args.triage)).get("dismiss") or {}) if args.triage else {}
         waived = [f for f in bad if f["id"] in waive and f["category"] != "secret"]
         bad = [f for f in bad if f not in waived]
@@ -1450,7 +1464,7 @@ def main():
             print(f"GATE: {len(waived)} finding(s) waived by {args.triage}")
         for f in bad[:50]:
             print(f"GATE: {f['id']} {f['file']}:{f['line']} {f['algorithm'] or f['snippet']} ({f['quantum_status']}, {f['rule_id']})")
-        if bad:
+        if bad or unscanned:
             print(f"GATE FAILED: {len(bad)} new quantum-vulnerable/broken crypto or secrets introduced since {args.diff_base}")
             sys.exit(1)
         print("GATE PASSED")

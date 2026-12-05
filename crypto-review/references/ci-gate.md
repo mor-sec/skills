@@ -1,6 +1,6 @@
 # PR/MR gate mode
 
-`scan.py --diff-base <ref>` reports only findings on lines added since `<ref>` (plus untracked files). It **exits 1** if the change introduces quantum-vulnerable or classically-broken crypto, or commits a private key/keystore. Docs-only hits don't fail the gate. It needs git history containing the base ref (`fetch-depth: 0`, or fetch the target branch). If the base ref is missing or the diff fails, it prints `GATE ERROR` and exits 1 rather than passing.
+`scan.py --diff-base <ref>` reports only findings on lines added since `<ref>` (plus untracked files). It **exits 1** if the change introduces quantum-vulnerable or classically-broken crypto, or commits a private key/keystore. Docs-only hits don't fail the gate, except committed keys, which fail it anywhere. In gate mode changed files are scanned even inside build or vendored directories, and a changed file too large to scan (over 64 MB) fails the gate. It needs git history containing the base ref (`fetch-depth: 0`, or fetch the target branch). If the base ref is missing or the diff fails, it prints `GATE ERROR` and exits 1 rather than passing.
 
 When the user asks for a gate, give them the snippet for their CI and explain how to handle exceptions: each `GATE:` line starts with the finding id; add that id with a reason to the `dismiss` map of a reviewed `triage.json` committed in the repo, and pass `--triage path/to/triage.json` to `scan.py`. Waived findings are counted in the output. Committed keys can't be waived. Don't weaken the gate by default.
 

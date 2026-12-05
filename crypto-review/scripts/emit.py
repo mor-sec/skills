@@ -600,7 +600,7 @@ def md2html(md):
     while i < len(lines):
         ln = lines[i]
         if ln.startswith("```"):
-            lang = ln[3:].strip()
+            lang = re.sub(r"[^\w-]", "", ln[3:])  # goes into a class attribute
             buf = []
             i += 1
             while i < len(lines) and not lines[i].startswith("```"):
