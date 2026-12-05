@@ -52,3 +52,7 @@ Or invoke it directly with `/crypto-review`.
 Outputs go to `./crypto-review-out/<repo>-<date>/` in the current directory: a CycloneDX 1.6 CBOM, SARIF findings, a Markdown and HTML report, proposed diffs and issue drafts. Nothing is posted, applied or pushed unless you ask. Key material is redacted in every output.
 
 The scanner is pattern-based: it finds crypto that is visible in source, config and committed files. Treat the report as a starting inventory to review, not as proof that nothing was missed.
+
+## License
+
+[MIT](LICENSE)
