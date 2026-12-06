@@ -25,6 +25,12 @@ mkdir -p .claude/skills
 cp -r /path/to/skills/crypto-review .claude/skills/
 ```
 
+**Without git** (packaged release): download `crypto-review.skill` from the [latest release](https://github.com/mor-sec/skills/releases/latest). It is a zip archive:
+
+```bash
+mkdir -p ~/.claude/skills && unzip crypto-review.skill -d ~/.claude/skills/
+```
+
 Check the install:
 
 ```bash
