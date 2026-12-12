@@ -25,18 +25,20 @@ export default defineConfig({
   },
   use: {
     baseURL,
-    trace: 'retain-on-failure',
+    // Off by default: a setup trace records the typed password and the session cookie.
+    // Only the test projects below turn it on, so a rewritten setup project stays untraced.
+    trace: 'off',
     storageState: process.env.PARITY_AUTH ? 'auth/state.json' : undefined,
   },
   projects: [
-    // No trace for login: it would record the typed password and the session cookie.
-    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { trace: 'off' } },
+    { name: 'setup', testMatch: /auth\.setup\.ts/ },
     {
       name: 'desktop',
       dependencies: ['setup'],
       testIgnore: /auth\.setup\.ts/,
       use: {
         ...devices['Desktop Chrome'],
+        trace: 'retain-on-failure',
         viewport: { width: 1366, height: 900 },
         deviceScaleFactor: 1,
         locale: 'en-US',

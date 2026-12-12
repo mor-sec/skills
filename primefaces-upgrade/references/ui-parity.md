@@ -36,6 +36,7 @@ Copy `assets/ui-parity/` to `<project-root>/ui-parity/`, then:
 2. **Authentication.**
    - If views need a login, implement `tests/auth.setup.ts`. It must read credentials from `PARITY_USER` / `PARITY_PASSWORD` environment variables and never hard-code them.
    - Its storage state is reused by the other projects.
+   - Keep the config's top-level `trace: 'off'` and turn tracing on only inside the test projects, even when you rewrite or rename the setup project or the app has no login yet. A setup trace records the typed password and the session cookie, and a login is often added to the suite later.
 3. **Journeys.** Write `tests/journeys.spec.ts` from the checklist in section 8, covering every component type the inventory found.
    - Prioritise in this order: screens the business depends on first, then components with `[UI]` breaking changes in the phase's range, then everything else.
    - Each journey ends in an `expect` about behaviour and takes screenshots at the visually interesting states.
