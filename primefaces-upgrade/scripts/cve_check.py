@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from inventory import find_dependencies, in_range, rel, vkey, walk, web_configs  # noqa: E402
+from inventory import PUBLIC_DEFAULTS, find_dependencies, in_range, rel, vkey, walk, web_configs  # noqa: E402
 
 CATALOG = Path(__file__).resolve().parent.parent / 'references' / 'cve-catalog.json'
 OSV = 'https://api.osv.dev/v1'
@@ -47,7 +47,7 @@ def range_text(affected):
     return '; '.join(parts) or 'not mapped'
 
 
-KNOWN_DEFAULTS = {'primefaces.SECRET': 'primefaces'}  # setting the public default is the same as not setting it
+KNOWN_DEFAULTS = PUBLIC_DEFAULTS  # setting the public default is the same as not setting it
 
 
 def config_state(entry, configs, root):

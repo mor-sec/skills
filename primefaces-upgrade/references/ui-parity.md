@@ -94,7 +94,7 @@ When you hand these steps to the user as one block, write every line to run from
 PARITY_BASE_URL=http://host:port/ctx ./ui-parity/run-in-container.sh
 ```
 
-The HTML report (`ui-parity/playwright-report/`) shows expected, actual and diff images side by side.
+The HTML report (`ui-parity/playwright-report/`) shows expected, actual and diff images side by side. Traces from failed tests and `auth/state.json` hold a live session cookie, so keep `test-results/`, `playwright-report/` and `auth/` out of git (the bundled `.gitignore` does) and never attach them to a ticket or CI artefact that others can read.
 
 Before you write any report, check that the baselines are untouched:
 

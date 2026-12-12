@@ -20,6 +20,17 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SKIP_DIRS = {'.git', '.svn', 'node_modules', 'target', 'build', 'out', '.gradle', '.idea',
              'ui-parity', 'upgrade-reports'}
+# Reports land in the user's repo, so secret context-param values are never written out.
+SECRET_PARAM = re.compile(r'SECRET|PASSWORD|PASSWD|KEY|TOKEN|CREDENTIAL', re.I)
+PUBLIC_DEFAULTS = {'primefaces.SECRET': 'primefaces'}  # public, and the evidence for CVE-2017-1000486
+
+
+def redact_param(name, value):
+    if value and SECRET_PARAM.search(name) and value != PUBLIC_DEFAULTS.get(name):
+        return '<set, redacted>'
+    return value
+
+
 PF_NAMESPACES = ('http://primefaces.org/ui', 'http://primefaces.prime.com.tr/ui', 'primefaces')
 KIND_GLOBS = {
     'xhtml': ('*.xhtml', '*.jsf', '*.jspx', '*.taglib.xml'),
@@ -259,7 +270,8 @@ def web_configs(root):
         x = parse_xml(p)
         if x is None:
             continue
-        params = {c.findtext('param-name', '').strip(): (c.findtext('param-value') or '').strip() for c in x.findall('context-param')}
+        params = {n: redact_param(n, (c.findtext('param-value') or '').strip())
+                  for c in x.findall('context-param') for n in [c.findtext('param-name', '').strip()]}
         faces = {s.findtext('servlet-name', '').strip() for s in x.findall('servlet')
                  if (s.findtext('servlet-class') or '').strip().endswith('faces.webapp.FacesServlet')}
         mappings = [m.findtext('url-pattern', '').strip() for m in x.findall('servlet-mapping')
@@ -404,6 +416,10 @@ def self_test():
     assert in_range('2.2.20', {'introduced': '2.2', 'last_affected': '2.2.20'})
     assert in_range('${pf.version}', {'introduced': '1'}) is None
     assert pf_prefixes('<html xmlns:pf="http://primefaces.org/ui">') == {'pf'}
+    assert redact_param('primefaces.SECRET', 'hunter2') == '<set, redacted>'
+    assert redact_param('primefaces.SECRET', 'primefaces') == 'primefaces'
+    assert redact_param('com.sun.faces.ClientStateSavingPassword', 'x') == '<set, redacted>'
+    assert redact_param('primefaces.THEME', 'aristo') == 'aristo'
     print('inventory self-test OK')
 
 

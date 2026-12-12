@@ -29,7 +29,8 @@ export default defineConfig({
     storageState: process.env.PARITY_AUTH ? 'auth/state.json' : undefined,
   },
   projects: [
-    { name: 'setup', testMatch: /auth\.setup\.ts/ },
+    // No trace for login: it would record the typed password and the session cookie.
+    { name: 'setup', testMatch: /auth\.setup\.ts/, use: { trace: 'off' } },
     {
       name: 'desktop',
       dependencies: ['setup'],
