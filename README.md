@@ -6,6 +6,7 @@ Skills for [Claude Code](https://claude.com/claude-code) and other agents that l
 |---|---|
 | [crypto-review](crypto-review/) | Scans a GitHub or GitLab repo for cryptography, produces a CycloneDX CBOM, assesses post-quantum (PQC) risk, and proposes a pragmatic migration plan: hybrid key exchange, TLS 1.3, PQC signatures and certificates. |
 | [websphere-liberty-upgrade](websphere-liberty-upgrade/) | Moves a Java 8 app off WebSphere traditional onto Liberty with IBM Semeru 25, in phases you choose: scans for WebSphere-only APIs and Java 25 blockers, writes the Liberty `server.xml`, makes the code changes and reports what is verified. Also answers which Liberty fix pack to target. |
+| [primefaces-upgrade](primefaces-upgrade/) | Upgrades a legacy PrimeFaces/JSF app in phases you choose (e.g. PrimeFaces 5 → 13 on Java 8 and javax, then Java 17 + CDI, then Jakarta), reports which CVEs affect the original and which the upgrade mitigates, and proves the UI is unchanged with Playwright tests and screenshot baselines captured from the original app. |
 
 ## Install
 
@@ -69,6 +70,16 @@ Install it the same way (replace `crypto-review` with `websphere-liberty-upgrade
 - "Which Liberty release should we standardize on? Is there an LTS?"
 
 It works one phase at a time (Liberty on javax, then Semeru 21/25, then Jakarta EE) and writes `upgrade-reports/` in the project. Version facts are dated 2026-12-12; check `references/versions.md` against IBM's pages before relying on them.
+
+### primefaces-upgrade
+
+Install it the same way (replace `crypto-review` with `primefaces-upgrade`), check it with `python3 ~/.claude/skills/primefaces-upgrade/scripts/inventory.py --self-test` and `python3 ~/.claude/skills/primefaces-upgrade/scripts/cve_check.py --self-test`, then ask:
+
+- "Which PrimeFaces CVEs apply to this app, and what are my upgrade options?"
+- "Upgrade us to PrimeFaces 13 but stay on Java 8 and javax. The UI must not change."
+- "Before we touch anything, give me a browser safety net for this PrimeFaces UI."
+
+It records screenshot baselines from the original app first (Playwright, Node), works one phase at a time and writes `upgrade-reports/` in the project. CVE ranges in `references/cve-catalog.json` were checked on 2026-12-12; confirm against NVD/GHSA before relying on them.
 
 ## License
 
