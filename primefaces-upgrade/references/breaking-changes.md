@@ -119,7 +119,7 @@ Notes:
 ## 4.0 → 5.0
 
 - Widgets must be accessed via `PF('name')`; bare `name.show()` only works with `primefaces.LEGACY_WIDGET_NAMESPACE=true`, which is deleted in 15.0. Convert now. grep (best effort): bare `ident.show(`/`.hide(`/`.filter(` etc. in `on*=` attributes and JS [g5]
-- Per-type jqPlot chart tags deprecated → generic `p:chart` (itself removed in 13). Skip the middle step; go straight to the 14+ `<p:chart>` JSON/XDEV form. [g5]
+- Per-type jqPlot chart tags deprecated → generic `p:chart` (itself removed in 13). Skip the middle step: go to the per-type Chart.js tags (`p:lineChart`, `p:barChart`, … with `org.primefaces.model.charts.*`) when the target is 13.x, or to the `<p:chart>` JSON/XDEV form only when the target is 14+ (13 doesn't have it). [g5]
 - `sortBy`/`filterBy` field names deprecated → EL (`sortBy="#{u.name}"`). grep: `\b(sortBy|filterBy)="(?!#)` [g5]
 - `frozenRows` takes an integer. grep: `frozenRows=` [g5]
 - LazyDataModel filters `Map<String,String>` → `Map<String,Object>` (rewritten again in 8/10). grep: `Map<String,\s*String>\s+filters` [g5]
@@ -252,7 +252,7 @@ There is no 9.x.
 
 ## 12 → 13
 
-- Removed: jqPlot `p:chart` (incl. `MeterGauge`) and `org.primefaces.model.chart.*` → `<p:chart>` with raw JSON or XDEV `chartjs-java-model` (the 14+ form; skip the per-type tags). grep: `<p:chart\b[^>]*\btype=`, `org\.primefaces\.model\.chart\.` [g13]
+- Removed: jqPlot `p:chart` (incl. `MeterGauge`) and `org.primefaces.model.chart.*` → on a 13.x target, the per-type Chart.js tags (`p:lineChart`, `p:barChart`, … with `org.primefaces.model.charts.*`). `<p:chart>` with raw JSON or XDEV `chartjs-java-model` arrives in 14.0, so use it only when the target is 14+; 15.0 removes the per-type tags. grep: `<p:chart\b[^>]*\btype=`, `org\.primefaces\.model\.chart\.` [g13]
 - Removed: `p:lightBox`, `p:ring`, `p:contentFlow`, `p:repeat`. grep: `<p:(lightBox|ring|contentFlow|repeat)\b` [g13]
 - `UIColumn#filterOptions` removed → `filter` facet. grep: `filterOptions\s*=` [g13]
 - `[UI]` IE support removed entirely. Open Sans font removed from jar. grep: `Open Sans|open-sans` [g13]

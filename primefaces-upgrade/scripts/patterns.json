@@ -934,7 +934,7 @@
       "kind": "java",
       "regex": "\\b(setLineTension|getSteppedLine|setAngelLines|getAngelLines)\\b",
       "message": "Chart model methods renamed for Chart.js 3 (models removed in 15.0)",
-      "fix": "Move to <p:chart> JSON/XDEV model",
+      "fix": "Rename to the Chart.js 3 names; on a 14+ target move to <p:chart> JSON/XDEV instead",
       "ui": false
     },
     {
@@ -1042,7 +1042,7 @@
       "kind": "java",
       "regex": "\\b(CartesianScaleLabel|setLabelString|GridLines|setGridLines|setOffsetGridLines|setTickMarkLength|setSteppedLine)\\b",
       "message": "Chart model axis classes renamed (models removed in 15.0)",
-      "fix": "Move to <p:chart> JSON/XDEV model",
+      "fix": "Rename to the new axis classes; on a 14+ target move to <p:chart> JSON/XDEV instead",
       "ui": false
     },
     {
@@ -1078,7 +1078,7 @@
       "kind": "xhtml",
       "regex": "<p:chart\\b[^>]*\\btype=",
       "message": "Legacy jqPlot p:chart type=... removed",
-      "fix": "Use <p:chart value=\"#{bean.json}\"> (raw Chart.js JSON or XDEV chartjs-java-model)",
+      "fix": "13.x target: per-type Chart.js tag (p:lineChart, p:barChart, ...). 14+ target: <p:chart value=\"#{bean.json}\"> (raw JSON or XDEV chartjs-java-model); <p:chart> JSON does not exist in 13",
       "ui": true
     },
     {
@@ -1087,7 +1087,7 @@
       "kind": "java",
       "regex": "org\\.primefaces\\.model\\.chart\\.",
       "message": "jqPlot chart models removed",
-      "fix": "Build Chart.js JSON or use software.xdev:chartjs-java-model",
+      "fix": "13.x target: org.primefaces.model.charts.* (e.g. LineChartModel). 14+ target: Chart.js JSON or software.xdev:chartjs-java-model",
       "ui": true
     },
     {
@@ -1186,7 +1186,7 @@
       "kind": "java",
       "regex": "\\b\\w+ChartOptions\\b",
       "message": "ChartOptions responsive/maintainAspectRatio on by default (models removed in 15)",
-      "fix": "setMaintainAspectRatio(false) to keep size; move to <p:chart> JSON/XDEV",
+      "fix": "setMaintainAspectRatio(false) to keep size; on a 14+ target move to <p:chart> JSON/XDEV",
       "ui": true
     },
     {
